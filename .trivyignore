@@ -1,0 +1,6 @@
+# Vulnerability IDs the CI gate accepts, one per line, each with a reason and a review date.
+# The gate fails on fixable CRITICAL findings. Add an entry only when a fix cannot ship yet,
+# e.g. the only fixed version breaks a toolchain the smoke tests exercise.
+#
+# Example:
+# CVE-0000-00000  # upstream fix pending in <package>; revisit 2027-01-15
