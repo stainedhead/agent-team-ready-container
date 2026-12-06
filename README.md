@@ -34,6 +34,23 @@ docker run --rm --init --shm-size=1g --read-only \
 
 This checks that Playwright launches with `chromiumSandbox: true` and that a renderer enters a separate Linux user namespace. It does not establish an isolated research service: the harness deployment must launch that service without the agent workspace or credentials and restrict its network access. The AWS deployment check remains open.
 
+## CI, publishing and the weekly hygiene build
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs one pipeline for every build:
+
+| Trigger | What happens |
+|---|---|
+| Pull request | Lint (hadolint, shellcheck, actionlint), native `amd64` and `arm64` builds, the three smoke tests and the vulnerability gate. Nothing is published. |
+| Push to `main` | The same gates, then the tested image is published to `ghcr.io/stainedhead/agent-team-ready-container`. |
+| Weekly (Mondays 04:17 UTC) | Hygiene build: resolves the newest digest of `mcr.microsoft.com/devcontainers/cpp:3-trixie`, rebuilds without layer cache so Debian packages and downloads are fetched fresh, runs every gate and publishes only if all pass. |
+| Manual (`workflow_dispatch`) | Runs the hygiene build on demand; publishing can be switched off. |
+
+The vulnerability gate uses Trivy and fails on fixable `CRITICAL` findings. Fixable `HIGH` findings are listed in the run summary. Accepted exceptions go in [`.trivyignore`](.trivyignore) with a reason and a review date.
+
+Each published image carries the tags `latest`, `sha-<commit>` and `<YYYYMMDD>`; a hygiene rebuild of an unchanged commit moves those tags, so pin consumers to the digest shown in the run summary. Each image has BuildKit provenance and SBOM attestations, plus a GitHub build-provenance attestation you can check with `gh attestation verify oci://ghcr.io/stainedhead/agent-team-ready-container@<digest> --repo stainedhead/agent-team-ready-container`. Publishing uses the workflow's short-lived `GITHUB_TOKEN`; no stored secret is involved.
+
+When a hygiene build uses a newer base than the Dockerfile's `ARG BASE_IMAGE` pin, the run summary shows both. Update the pin in a pull request to record it.
+
 ## License
 
 The Dockerfile, tests and documentation in this repository are [MIT licensed](LICENSE). The base image and tools it installs retain their own licenses; review those terms before redistributing a built image. The copied Playwright seccomp profile is attributed in [config/NOTICE.md](config/NOTICE.md).
