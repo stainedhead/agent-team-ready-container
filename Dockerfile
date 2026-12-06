@@ -1,5 +1,5 @@
 # First development base. Pin the multi-platform upstream manifest digest.
-ARG BASE_IMAGE=mcr.microsoft.com/devcontainers/cpp:3-trixie@sha256:06e59c756f0b90728dd87e4b96cb93d923a6c7863d580976363fb492f77ba001
+ARG BASE_IMAGE=mcr.microsoft.com/devcontainers/cpp:3-trixie@sha256:504cf3a779c559c4941fbe91cec5bc3b3714bc349f81a50aaeec9eab4b8c2b98
 FROM ${BASE_IMAGE}
 
 USER 0:0
@@ -20,7 +20,11 @@ ARG YQ_VERSION=4.54.1
 
 # Debian supplies the general CLIs and build dependencies on both supported architectures.
 # Package versions are recorded by the smoke test; release builds pin the base and image digest.
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# `apt-get upgrade` applies Debian security fixes released after the pinned base was built, so each
+# (weekly hygiene) build ships current packages; CI's Trivy gate fails on any fixable CRITICAL left.
+# hadolint ignore=DL3005
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends \
       apt-transport-https awscli bash ca-certificates chromium curl fd-find git git-lfs \
       gnupg gh jq libatomic1 libssl-dev lsof maven netcat-openbsd ninja-build \
       openssh-client openssl pipx pkg-config procps python3 python3-pip python3-venv \

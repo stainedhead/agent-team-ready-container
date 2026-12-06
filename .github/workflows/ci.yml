@@ -196,15 +196,23 @@ jobs:
           scanners: vuln
           severity: HIGH,CRITICAL
           ignore-unfixed: true
-          format: table
-          output: trivy-report.txt
+          format: json
+          output: trivy-report.json
           exit-code: '0'
 
       - name: Add vulnerability report to the summary
         if: always()
         run: |
-          if [ -f trivy-report.txt ]; then
-            { echo "### Trivy (${{ matrix.arch }}): fixable HIGH and CRITICAL"; echo '```'; head -c 60000 trivy-report.txt; echo '```'; } >> "${GITHUB_STEP_SUMMARY}"
+          if [ -f trivy-report.json ]; then
+            {
+              echo "### Trivy (${{ matrix.arch }}): fixable HIGH and CRITICAL"
+              echo "| Severity | ID | Package | Path | Installed | Fixed |"
+              echo "|---|---|---|---|---|---|"
+              jq -r '[.Results[]? | .Target as $t | .Vulnerabilities[]?
+                       | [.Severity, .VulnerabilityID, .PkgName, (.PkgPath // $t), .InstalledVersion, .FixedVersion]]
+                     | sort_by(.[0] != "CRITICAL") | .[]
+                     | "| " + join(" | ") + " |"' trivy-report.json | head -300
+            } >> "${GITHUB_STEP_SUMMARY}"
           fi
 
       - name: Vulnerability gate (fixable CRITICAL fails the build)
