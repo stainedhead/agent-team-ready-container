@@ -4,3 +4,8 @@
 #
 # Example:
 # CVE-0000-00000  # upstream fix pending in <package>; revisit 2027-01-15
+
+# cross-spawn 7.0.6 bundled inside pnpm 10.x (latest 10.34.9 still ships it). The flaw is command
+# injection when spawning Windows batch files; this is a Linux-only image. pnpm 12 drops the
+# dependency; revisit when moving to pnpm 12, or by 2027-03-01.
+CVE-2026-137199
